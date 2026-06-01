@@ -18,7 +18,7 @@
 
 ```r
 # install.packages("remotes")
-remotes::install_github("<usuario>/DendroFlex")
+remotes::install_github("PelayoFlex/DendroFlex")
 ```
 
 Dependencias en `Imports`: `dplR`, `dplyr`, `tidyr`, `tibble`, `ggplot2`,
