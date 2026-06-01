@@ -1,0 +1,42 @@
+Package: DendroFlex
+Title: Flexible Tools for Dendroclimatic Analysis
+Version: 0.1.0
+Authors@R: c(
+    person("Nicolás", "Carrasco-Ilabaca",
+           email = "ncarrascoilabaca@gmail.com",
+           role = c("aut", "cre")),
+    person("Manuel", "Suazo-Álvarez",
+           role = "aut"))
+Description: Funciones complementarias a 'dplR' para el análisis de series
+    dendrocronológicas y de la respuesta clima-crecimiento. Incluye
+    visualización de series por edad biológica, cronologías estándar,
+    residuales y con intervalos de confianza, matrices de correlación
+    clima-crecimiento (con prewhitening AR opcional y estimación bootstrap
+    de intervalos de confianza), análisis de sensibilidad temporal y
+    extracción de series desde productos grillados CR2MET (v2.0 y v2.5).
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends:
+    R (>= 4.1)
+Imports:
+    dplR,
+    dplyr,
+    tidyr,
+    tibble,
+    ggplot2,
+    purrr,
+    reshape2,
+    scales,
+    stringr,
+    rlang,
+    stats
+Suggests:
+    forecast,
+    ncdf4,
+    lubridate,
+    testthat (>= 3.0.0)
+URL: https://github.com/PelayoFlex/DendroFlex
+BugReports: https://github.com/PelayoFlex/DendroFlex/issues
