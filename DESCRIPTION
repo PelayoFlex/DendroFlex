@@ -1,6 +1,6 @@
 Package: DendroFlex
 Title: Flexible Tools for Dendroclimatic Analysis
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Nicolás", "Carrasco-Ilabaca",
            email = "ncarrascoilabaca@gmail.com",
@@ -37,6 +37,9 @@ Suggests:
     forecast,
     ncdf4,
     lubridate,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
 URL: https://github.com/PelayoFlex/DendroFlex
 BugReports: https://github.com/PelayoFlex/DendroFlex/issues

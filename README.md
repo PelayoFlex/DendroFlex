@@ -39,9 +39,10 @@ Dependencias opcionales (`Suggests`): `forecast` (para *prewhitening* AR),
 | `respo_batch()` | Aplicar `respo_clim()` a múltiples variables |
 | `respo_sen_clim()` | Análisis de sensibilidad por subperíodos |
 | `plot_respo_clim()` | Heatmap meses x deltas |
-| `bar_corrplot()` | Gráfico de barras (un delta fijo) |
+| `plot_respo_bar()` | Gráfico de barras (un delta fijo) |
 | `plot_multi_respo()` | Heatmap comparativo entre variables |
 | `plot_respo_sen()` | Heatmap comparativo entre períodos |
+| `plot_respo_serie()` | Cronología vs serie climática reconstruida de un par (mes, delta) |
 | `cr2met_ext()` | Extracción de series CR2MET v2.0 / v2.5 |
 
 ## Ejemplo mínimo
@@ -72,7 +73,7 @@ resp <- respo_clim(
 
 plot_respo_clim(resp, variable = "Tmean",
                 periodo = c("p_Ago", "f_May"))
-bar_corrplot(resp, delta = 0, variable = "Tmean")
+plot_respo_bar(resp, delta = 0, variable = "Tmean")
 ```
 
 ## Convenciones de la matriz climática
@@ -111,7 +112,7 @@ DendroFlex/
 │   ├── respo_batch.R
 │   ├── respo_sen_clim.R
 │   ├── plot_respo_clim.R
-│   ├── bar_corrplot.R
+│   ├── plot_respo_bar.R
 │   ├── plot_multi_respo.R
 │   ├── plot_respo_sen.R
 │   └── cr2met_ext.R

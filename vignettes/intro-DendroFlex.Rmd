@@ -1,0 +1,448 @@
+---
+title: "Introducción a DendroFlex: del anillo a la respuesta climática"
+author: "Nicolás Carrasco-Ilabaca"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{Introducción a DendroFlex}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse  = TRUE,
+  comment   = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  eval      = FALSE   # los chunks no se ejecutan por defecto:
+                      # requieren archivos locales del usuario.
+                      # Cambiar a TRUE por chunk al ejecutar manualmente.
+)
+```
+
+# Qué es DendroFlex
+
+`DendroFlex` es un conjunto de funciones complementarias a
+[`dplR`](https://github.com/AndyBunn/dplR) para análisis dendroclimático.
+Cubre tres etapas del flujo de trabajo típico:
+
+1. **Exploración** de series de ancho de anillo por edad biológica.
+2. **Construcción y visualización** de cronologías estándar, residuales y
+   con intervalos de confianza bootstrap.
+3. **Análisis de respuesta clima-crecimiento**: matrices de correlación
+   con ventana móvil, *prewhitening* AR, IC bootstrap y análisis de
+   sensibilidad temporal.
+
+Adicionalmente, `cr2met_ext()` permite extraer series climáticas desde
+los productos grillados [CR2MET](https://www.cr2.cl/datos-productos-grillados/)
+(v2.0 y v2.5) sin pasos manuales con `ncdf4`.
+
+Esta viñeta replica el flujo de análisis de Carrasco-Ilabaca (2026,
+*Araucaria araucana*, Pehuenco) usando dos conjuntos de datos:
+
+* **VDH** — series de *Hydrangea serratifolia* medidas **desde la médula**:
+  ideales para mostrar `series_crec_0()` y `series_crec_acum()`.
+* **PEH** — *Araucaria araucana* sin requisito de médula: cronologías y
+  respuesta clima-crecimiento.
+
+# Configuración
+
+```{r libs, eval = TRUE, message = FALSE, warning = FALSE}
+library(DendroFlex)
+library(dplR)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+# Series desde la médula (VDH)
+
+`series_crec_0()` y `series_crec_acum()` **asumen que cada serie comienza
+en la médula** (edad cambial 1). Si alguna serie tiene offset de médula
+sin corregir, fíltrala antes.
+
+## Lectura
+
+```{r read-vdh}
+series_vdh <- read.rwl("VDH.rwl")  # o read.rwl("VDH.txt") según formato
+
+# Validación rápida
+summary(series_vdh)
+```
+
+## Crecimiento por edad biológica
+
+```{r plot-vdh-edad}
+out_vdh <- series_crec_0(
+  rwl   = series_vdh,
+  spp   = "Hydrangea serratifolia",
+  sitio = "VDH"
+)
+
+# La función retorna invisible: la lista contiene los datos y el ggplot
+out_vdh$data
+```
+
+La línea **roja** es la media por edad cambial; la **negra**, el tamaño
+muestral por edad (eje secundario derecho). Las líneas grises son las
+series individuales.
+
+## Crecimiento acumulado
+
+```{r plot-vdh-acum}
+out_acum <- series_crec_acum(
+  rwl         = series_vdh,
+  spp         = "Hydrangea serratifolia",
+  sitio       = "VDH",
+  cutoff_frac = 0.10   # solo ajustar curva azul donde n_series > 10% del total
+)
+```
+
+El parámetro `cutoff_frac` evita que pocas series gobiernen el ajuste
+suavizado en las edades extremas (típicamente, donde solo quedan los
+árboles más viejos).
+
+# Cronología en PEH (*Araucaria araucana*)
+
+## Lectura y exploración
+
+```{r read-peh}
+series_peh <- read.rwl("PEH5.txt")
+summary(series_peh)
+
+# rwi.stats con IDs árbol/core (las primeras 6 letras del nombre son el árbol)
+core_labels <- summary(series_peh)$series
+tree_ids    <- as.numeric(factor(substr(core_labels, 1, 6)))
+core_ids    <- seq_along(core_labels)
+ids_df      <- data.frame(tree = tree_ids, core = core_ids)
+
+rwi.stats(series_peh, ids = ids_df)
+```
+
+## Destendenciado
+
+```{r detrend-peh}
+series_destend <- series_peh
+series_destend[, ] <- NA
+
+for (id in colnames(series_peh)) {
+  idx <- detrend.series(
+    series_peh[[id]],
+    y.name        = id,
+    method        = "ModNegExp",
+    constrain.nls = "when.fail",
+    make.plot     = FALSE
+  )
+  series_destend[[id]] <- idx
+}
+```
+
+## Cut-off por *Subsample Signal Strength* (SSS ≥ 0.85)
+
+```{r sss-cutoff}
+sss_thresh         <- 0.85
+sss_peh            <- sss(series_destend)
+years_full         <- time(series_peh)
+yrs_cutoff         <- max(years_full[sss_peh < sss_thresh])
+
+series_sss         <- series_destend[sss_peh > sss_thresh, ]
+crono_peh_sss      <- chron(series_sss, prewhiten = TRUE, biweight = TRUE)
+```
+
+## Cronología estándar y residual con `plot_crono()`
+
+`plot_crono()` acepta tres entradas:
+
+* un `crn` ya construido (e.g., salida de `dplR::chron()`);
+* un `data.frame` con columnas `std` y `samp.depth`;
+* un `rwl` destendenciado — en cuyo caso construye la cronología
+  internamente (`ci = TRUE` → `dplR::chron.ci()`; si no, `dplR::chron()`).
+
+```{r plot-crono}
+# Cronología estándar
+plot_crono(crono_peh_sss, res = FALSE, nyrs = 25,
+           title = "PEH", subtitle = "Araucaria araucana")
+
+# Cronología residual (AR-prewhitened)
+plot_crono(crono_peh_sss, res = TRUE, nyrs = 25,
+           title = "PEH residual")
+
+# Cronología con intervalo de confianza bootstrap
+plot_crono(series_sss, ci = TRUE, R = 500,
+           title = "PEH con IC 95% bootstrap")
+```
+
+# Respuesta clima-crecimiento
+
+## Convención de la matriz climática
+
+`respo_clim()` espera una matriz con **13 columnas**: año + 12 meses
+mensuales (Ene-Dic). Internamente construye una matriz extendida de 36
+columnas con el sufijo `p_` (año previo), sin prefijo (año actual) y
+`f_` (año siguiente):
+
+```
+p_Ene, p_Feb, ..., p_Dic, Ene, Feb, ..., Dic, f_Ene, f_Feb, ..., f_Dic
+```
+
+El argumento `max_delta` define ventanas móviles mensuales hacia atrás:
+`Δ = 3` agrega los 4 meses anteriores (incluyendo el ancla).
+
+## Extracción de variables CR2MET v2.0
+
+`cr2met_ext()` mapea variables CR2MET a sitios por coordenadas
+geográficas y entrega directamente la matriz `año + 12 meses` lista para
+`respo_clim()`.
+
+```{r cr2met-v20}
+# Coordenadas del sitio
+coord_peh <- data.frame(sitio = "PEH",
+                        lon   = -71.043622,
+                        lat   = -38.593807)
+
+cr2_v20 <- "C:/Users/nicol/OneDrive/Escritorio/set de datos varios/cr2met/v2.0"
+
+pp_peh   <- cr2met_ext(coord_peh, file.path(cr2_v20, "CR2MET_pr_v2.0_mon_1979_2019_005deg.nc"),
+                       variable = "pp",   version = "2.0", matriz_mes = TRUE)
+tmean_peh <- cr2met_ext(coord_peh, file.path(cr2_v20, "CR2MET_t2m_v2.0_mon_1979_2019_005deg.nc"),
+                       variable = "t",    version = "2.0", matriz_mes = TRUE)
+tmin_peh <- cr2met_ext(coord_peh, file.path(cr2_v20, "CR2MET_tmin_v2.0_mon_1979_2019_005deg.nc"),
+                       variable = "tmin", version = "2.0", matriz_mes = TRUE)
+tmax_peh <- cr2met_ext(coord_peh, file.path(cr2_v20, "CR2MET_tmax_v2.0_mon_1979_2019_005deg.nc"),
+                       variable = "tmax", version = "2.0", matriz_mes = TRUE)
+```
+
+## Extracción CR2MET v2.5
+
+Para v2.5 se apunta a la carpeta principal que contiene `pr/` y/o `txn/`.
+Los datos son diarios y `cr2met_ext()` los agrega a mensual (suma para
+`pp`, promedio para temperaturas).
+
+```{r cr2met-v25}
+cr2_v25 <- "C:/Users/nicol/OneDrive/Escritorio/set de datos varios/cr2met/CR2met 2.5"
+
+pp_v25    <- cr2met_ext(coord_peh, cr2_v25, "pp",   version = "2.5", matriz_mes = TRUE)
+tmean_v25 <- cr2met_ext(coord_peh, cr2_v25, "t",    version = "2.5", matriz_mes = TRUE)
+tmax_v25  <- cr2met_ext(coord_peh, cr2_v25, "tmax", version = "2.5", matriz_mes = TRUE)
+tmin_v25  <- cr2met_ext(coord_peh, cr2_v25, "tmin", version = "2.5", matriz_mes = TRUE)
+```
+
+## Matriz de correlación con `respo_clim()`
+
+```{r respo-clim-basic}
+corr_tmean <- respo_clim(
+  clim      = tmean_peh,
+  crono     = crono_peh_sss,
+  max_delta = 3,         # ventanas de 1 a 4 meses
+  type      = "avg",     # promedio (apropiado para temperatura)
+  crono_res = FALSE      # cronología estándar
+)
+
+# Estructura del resultado
+str(corr_tmean$r)        # matriz 36 x 4
+corr_tmean$info$n        # n años usados
+```
+
+## *Prewhitening* climático con AR(p)
+
+```{r respo-clim-prewhite}
+corr_tmean_pw <- respo_clim(
+  clim          = tmean_peh,
+  crono         = crono_peh_sss,
+  max_delta     = 3,
+  type          = "avg",
+  prewhite_clim = TRUE,
+  ic_choice     = "aicc"
+)
+
+# Modelos AR ajustados (uno por cada combinación mes x delta)
+head(corr_tmean_pw$prewhite_models)
+```
+
+## Intervalos de confianza por bootstrap
+
+Solo se calculan los IC para las correlaciones significativas al nivel
+`alpha` (evita el costo de bootstrapear todas las celdas).
+
+```{r respo-clim-boot}
+corr_pp_boot <- respo_clim(
+  clim      = pp_peh,
+  crono     = crono_peh_sss,
+  max_delta = 6,
+  type      = "sum",     # suma (precipitación)
+  bootstrap = TRUE,
+  n_boot    = 500,
+  alpha     = 0.05
+)
+
+# Las matrices ci_lower / ci_upper solo tienen valores en celdas significativas
+corr_pp_boot$ci_lower[1:6, 1:4]
+```
+
+# Visualización de la respuesta climática
+
+## Heatmap meses x deltas: `plot_respo_clim()`
+
+```{r heatmap-respo}
+plot_respo_clim(
+  corr_tmean_pw,
+  variable = "Temperatura media",
+  alpha    = 0.05,
+  periodo  = c("p_Ago", "f_May")   # recorta a la ventana de interés
+)
+```
+
+Los valores en **negrita** son significativos al nivel `alpha`. El
+parámetro `periodo` valida que el segundo mes sea cronológicamente
+posterior al primero.
+
+## Barras por mes con IC bootstrap: `plot_respo_bar()`
+
+```{r bar-corrplot}
+plot_respo_bar(
+  corr_pp_boot,
+  delta    = 0,
+  periodo  = c("p_Ago", "f_May"),
+  variable = "PP total",
+  sitio    = "PEH",
+  color    = "steelblue"
+)
+```
+
+Las líneas discontinuas son los valores críticos paramétricos al 95 % y
+99 %. Las barras de error (cuando hay bootstrap) son percentiles 2.5 %
+y 97.5 % de las réplicas, **sólo para las correlaciones significativas
+al nivel `alpha`**.
+
+## Heatmap comparativo entre variables: `plot_multi_respo()`
+
+Útil cuando quieres comparar la respuesta a varias variables de la
+misma familia (T, PP, SM, etc.) en una sola figura.
+
+```{r multi-respo}
+list_corr_T <- list(
+  Tmean = respo_clim(tmean_peh, crono_peh_sss, max_delta = 0, type = "avg"),
+  Tmin  = respo_clim(tmin_peh,  crono_peh_sss, max_delta = 0, type = "avg"),
+  Tmax  = respo_clim(tmax_peh,  crono_peh_sss, max_delta = 0, type = "avg")
+)
+
+plot_multi_respo(
+  list_corr_T,
+  delta       = 0,
+  start_month = "p_Ago",
+  end_month   = "f_May"
+)
+```
+
+Significancia paramétrica con asteriscos: `*` p < 0.05, `**` p < 0.01,
+`***` p < 0.001.
+
+## Procesamiento por lotes: `respo_batch()`
+
+Si tienes muchas variables y quieres el resultado en formato largo
+(`tibble`) para análisis posterior:
+
+```{r respo-batch}
+clima_set <- list(
+  Tmean = tmean_peh,
+  Tmin  = tmin_peh,
+  Tmax  = tmax_peh,
+  PP    = pp_peh
+)
+
+batch_out <- respo_batch(
+  crono         = crono_peh_sss,
+  clima_set     = clima_set,
+  max_delta     = 3,
+  set_sum       = "PP",        # solo PP usa sum; el resto usa avg
+  prewhite_clim = TRUE
+)
+
+# Filtrar correlaciones significativas
+batch_out |>
+  dplyr::filter(abs(r) >= critical_r(0.01, n = 40)) |>
+  dplyr::arrange(desc(abs(r)))
+```
+
+# Sensibilidad temporal: `respo_sen_clim()` + `plot_respo_sen()`
+
+Para evaluar si la respuesta clima-crecimiento ha cambiado en el tiempo
+(por ejemplo, una pérdida de acoplamiento posterior a un cambio de
+régimen):
+
+```{r sen-clim}
+# La variable climática debe tener una columna 'agno' con el año
+tmean_df <- as.data.frame(tmean_peh)
+names(tmean_df)[1] <- "agno"   # asegurar el nombre del año
+
+periodos <- list(
+  "1980-1999" = c(1980, 1999),
+  "2000-2019" = c(2000, 2019),
+  "Completo"  = c(1980, 2019)
+)
+
+matriz_tmean_sen <- respo_sen_clim(
+  variable_clim = tmean_df,
+  cronologia    = crono_peh_sss,
+  periodos_list = periodos,
+  type          = "avg"
+)
+
+plot_respo_sen(
+  matriz_comparacion = matriz_tmean_sen,
+  titulo_variable    = "Temperatura media",
+  start_month        = "p_Sep",
+  end_month          = "f_Abr"
+)
+```
+
+# Recursos auxiliares
+
+## `critical_r()`
+
+Valor crítico de r de Pearson para `n` y `alpha`. Útil para dimensionar
+umbrales cuando se grafica fuera de `plot_respo_bar()`.
+
+```{r critical-r, eval = TRUE}
+critical_r(alpha = 0.05, n = 50)
+critical_r(alpha = 0.01, n = 73)
+```
+
+# Cierre
+
+El flujo recomendado para un sitio nuevo es:
+
+1. Leer el `rwl` con `dplR::read.rwl()`.
+2. Inspeccionar trayectorias biológicas con `series_crec_0()` (si las
+   series tienen médula).
+3. Destendenciar (`dplR::detrend()`), filtrar por SSS y construir la
+   cronología con `dplR::chron()`.
+4. Visualizar con `plot_crono()`.
+5. Extraer variables climáticas con `cr2met_ext()` (o cualquier matriz
+   `año + 12 meses`).
+6. Calcular la matriz de respuesta con `respo_clim()`,
+   `respo_batch()` o `respo_sen_clim()`.
+7. Visualizar con `plot_respo_clim()`, `plot_respo_bar()`,
+   `plot_multi_respo()` o `plot_respo_sen()`.
+
+Para una referencia completa de cada argumento, en una sesión interactiva:
+
+```{r help, eval = FALSE}
+?respo_clim
+?cr2met_ext
+?plot_crono
+```
+
+# Referencias
+
+* Bunn, A.G. (2008). A dendrochronology program library in R (dplR).
+  *Dendrochronologia* 26: 115-124.
+* Cook, E.R. & Kairiukstis, L.A. (eds.) (1990). *Methods of
+  Dendrochronology*. Kluwer.
+* CR2 Center for Climate and Resilience Research. CR2MET datasets.
+  <https://www.cr2.cl/datos-productos-grillados/>

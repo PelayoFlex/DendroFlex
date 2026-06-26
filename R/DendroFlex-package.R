@@ -23,9 +23,11 @@
 #'
 #' Visualización de correlaciones:
 #' * [plot_respo_clim()] — heatmap meses x deltas.
-#' * [bar_corrplot()] — gráfico de barras por mes con un delta fijo.
+#' * [plot_respo_bar()] — gráfico de barras por mes con un delta fijo.
 #' * [plot_multi_respo()] — heatmap comparativo entre variables.
 #' * [plot_respo_sen()] — heatmap comparativo entre períodos.
+#' * [plot_respo_serie()] — cronología vs serie climática reconstruida de
+#'   un par (mes, delta) elegido.
 #'
 #' Datos climáticos:
 #' * [cr2met_ext()] — extracción y agregación mensual desde CR2MET.

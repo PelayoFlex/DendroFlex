@@ -35,9 +35,11 @@ móvil y \code{prewhitening} AR opcional.
 Visualización de correlaciones:
 \itemize{
 \item \code{\link[=plot_respo_clim]{plot_respo_clim()}} — heatmap meses x deltas.
-\item \code{\link[=bar_corrplot]{bar_corrplot()}} — gráfico de barras por mes con un delta fijo.
+\item \code{\link[=plot_respo_bar]{plot_respo_bar()}} — gráfico de barras por mes con un delta fijo.
 \item \code{\link[=plot_multi_respo]{plot_multi_respo()}} — heatmap comparativo entre variables.
 \item \code{\link[=plot_respo_sen]{plot_respo_sen()}} — heatmap comparativo entre períodos.
+\item \code{\link[=plot_respo_serie]{plot_respo_serie()}} — cronología vs serie climática reconstruida de
+un par (mes, delta) elegido.
 }
 
 Datos climáticos:
@@ -49,8 +51,8 @@ Datos climáticos:
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/<usuario>/DendroFlex}
-  \item Report bugs at \url{https://github.com/<usuario>/DendroFlex/issues}
+  \item \url{https://github.com/PelayoFlex/DendroFlex}
+  \item Report bugs at \url{https://github.com/PelayoFlex/DendroFlex/issues}
 }
 
 }

@@ -1,3 +1,15 @@
+# DendroFlex 0.1.1 (en desarrollo)
+
+* Nueva función [plot_respo_serie()]: grafica la cronología frente a la
+  serie climática reconstruida para un par (mes, delta) cualquiera
+  presente en una salida de [respo_clim()], con eje secundario, factor
+  de escala automático y rótulo de ventana inferido (tipo `"SOND"`,
+  `"pSOND_EF"`). Soporta modo interactivo (pregunta mes/delta por
+  consola) o programático.
+* **Cambio incompatible**: `bar_corrplot()` renombrado a
+  `plot_respo_bar()` para uniformar la familia `plot_respo_*`. Misma
+  firma y comportamiento.
+
 # DendroFlex 0.1.0
 
 Primera versión estandarizada como paquete R.

@@ -1,4 +1,4 @@
-#' Gráfico de barras por mes para un delta fijo
+#' Gráfico de barras de la respuesta clima-crecimiento para un delta fijo
 #'
 #' Visualiza las correlaciones de [respo_clim()] en formato de barras para
 #' un único delta. Si la salida contiene IC bootstrap, los superpone como
@@ -24,8 +24,8 @@
 #'
 #' @examples
 #' \dontrun{
-#' bar_corrplot(resp, delta = 0, periodo = c("p_Ago","f_May"),
-#'              variable = "Tmean", sitio = "PEH")
+#' plot_respo_bar(resp, delta = 0, periodo = c("p_Ago","f_May"),
+#'                variable = "Tmean", sitio = "PEH")
 #' }
 #'
 #' @importFrom dplyr select mutate filter left_join
@@ -35,15 +35,15 @@
 #'   ggsave
 #' @importFrom rlang .data
 #' @export
-bar_corrplot <- function(respo,
-                         delta    = 0,
-                         periodo  = NULL,
-                         variable = "Variable",
-                         sitio    = NULL,
-                         ylim     = c(-1, 1),
-                         color    = "steelblue",
-                         save     = FALSE,
-                         file     = NULL) {
+plot_respo_bar <- function(respo,
+                           delta    = 0,
+                           periodo  = NULL,
+                           variable = "Variable",
+                           sitio    = NULL,
+                           ylim     = c(-1, 1),
+                           color    = "steelblue",
+                           save     = FALSE,
+                           file     = NULL) {
 
   r          <- respo$r
   n          <- respo$info$n
