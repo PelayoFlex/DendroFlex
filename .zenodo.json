@@ -1,0 +1,22 @@
+{
+  "title": "DendroFlex: flexible tools for dendroclimatic analysis",
+  "upload_type": "software",
+  "description": "R package with functions complementary to dplR for the analysis of tree-ring series and climate–growth relationships: series visualization by biological age, standard and residual chronologies with confidence intervals, climate–growth correlation matrices (optional AR prewhitening and bootstrap confidence intervals), temporal sensitivity analysis and extraction of series from CR2MET gridded products (v2.0 and v2.5).",
+  "creators": [
+    {
+      "name": "Carrasco-Ilabaca, Nicolás"
+    },
+    {
+      "name": "Suazo-Álvarez, Manuel"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "dendrochronology",
+    "tree rings",
+    "climate–growth relationships",
+    "dplR",
+    "R package",
+    "CR2MET"
+  ]
+}
